@@ -1,0 +1,6 @@
+{
+  "name": "Zevdit Network",
+  "description": "A fast social network combining X-style feeds and profiles with Reddit-style ranking, threaded comments, polls, quizzes, rich media sharing, real-time notifications, and automatic safety moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
