@@ -31,11 +31,11 @@ service cloud.firestore {
     }
 
     function isValidUserPublic(data, userId) {
-      return data.keys().hasAll(['uid', 'handle', 'displayName', 'followersCount', 'followingCount', 'karma', 'createdAt'])
+      return data.keys().hasAll(['uid', 'handle', 'displayName', 'followersCount', 'followingCount', 'createdAt'])
         && data.keys().hasOnly([
           'uid', 'handle', 'displayName', 'bio', 'location', 'website',
           'avatarUrl', 'bannerUrl', 'verified', 'joinedLabel',
-          'followersCount', 'followingCount', 'karma', 'createdAt', 'updatedAt'
+          'followersCount', 'followingCount', 'createdAt', 'updatedAt'
         ])
         && data.uid == userId
         && isValidId(data.uid)
@@ -49,8 +49,7 @@ service cloud.firestore {
         && (!('verified' in data) || data.verified is bool)
         && (!('joinedLabel' in data) || (data.joinedLabel is string && data.joinedLabel.size() <= 40))
         && data.followersCount is int && data.followersCount >= 0
-        && data.followingCount is int && data.followingCount >= 0
-        && data.karma is int;
+        && data.followingCount is int && data.followingCount >= 0;
     }
 
     function isValidUserPrivate(data, userId) {

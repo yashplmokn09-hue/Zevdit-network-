@@ -17,11 +17,10 @@
         "joinedLabel": { "type": "string", "maxLength": 40 },
         "followersCount": { "type": "integer" },
         "followingCount": { "type": "integer" },
-        "karma": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "handle", "displayName", "followersCount", "followingCount", "karma", "createdAt"]
+      "required": ["uid", "handle", "displayName", "followersCount", "followingCount", "createdAt"]
     },
     "UserPrivate": {
       "title": "UserPrivate",

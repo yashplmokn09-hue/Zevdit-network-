@@ -17,10 +17,12 @@ interface CommentThreadProps {
   postId: string;
   comments: CommentItem[];
   currentUser: UserProfile;
+  isAuthenticated: boolean;
   commentVotes: Record<string, 'up' | 'down' | null>;
   onVoteComment: (commentId: string, dir: 'up' | 'down') => void;
   onAddComment: (postId: string, parentId: string | null, content: string) => Promise<void> | void;
   onOpenProfile: (handle: string) => void;
+  onRequireAuth: () => void;
   onBlocked: (reason: string) => void;
 }
 
@@ -35,10 +37,12 @@ export const CommentThread: React.FC<CommentThreadProps> = ({
   postId,
   comments,
   currentUser,
+  isAuthenticated,
   commentVotes,
   onVoteComment,
   onAddComment,
   onOpenProfile,
+  onRequireAuth,
   onBlocked,
 }) => {
   const [sort, setSort] = useState<CommentSort>('best');
@@ -52,6 +56,10 @@ export const CommentThread: React.FC<CommentThreadProps> = ({
   const tree = useMemo(() => buildCommentTree(comments, sort), [comments, sort]);
 
   const submitComment = async (parentId: string | null, text: string) => {
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
     const trimmed = text.trim();
     if (!trimmed) return;
     setBlockedMsg(null);
@@ -187,6 +195,10 @@ export const CommentThread: React.FC<CommentThreadProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        if (!isAuthenticated) {
+                          onRequireAuth();
+                          return;
+                        }
                         setReplyingTo(replyingTo === node.id ? null : node.id);
                         setReplyDraft('');
                       }}
@@ -240,35 +252,50 @@ export const CommentThread: React.FC<CommentThreadProps> = ({
       {/* Top-level reply input */}
       <div className="flex gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800">
         <Avatar src={currentUser.avatarUrl} name={currentUser.displayName} size="md" />
-        <div className="flex-1">
-          <label htmlFor={`reply-root-${postId}`} className="sr-only">
-            Write a comment
-          </label>
-          <textarea
-            id={`reply-root-${postId}`}
-            rows={2}
-            value={rootDraft}
-            onChange={(e) => setRootDraft(e.target.value)}
-            placeholder="Add to the thread…"
-            className="w-full resize-none border border-zinc-200 bg-zinc-50 p-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:bg-zinc-950"
-          />
-          {blockedMsg && (
-            <div className="mt-2 flex items-center gap-2 text-xs text-red-600 dark:text-red-400">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span>{blockedMsg}</span>
+        {isAuthenticated ? (
+          <div className="flex-1">
+            <label htmlFor={`reply-root-${postId}`} className="sr-only">
+              Write a comment
+            </label>
+            <textarea
+              id={`reply-root-${postId}`}
+              rows={2}
+              value={rootDraft}
+              onChange={(e) => setRootDraft(e.target.value)}
+              placeholder="Add to the thread…"
+              className="w-full resize-none border border-zinc-200 bg-zinc-50 p-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:bg-zinc-950"
+            />
+            {blockedMsg && (
+              <div className="mt-2 flex items-center gap-2 text-xs text-red-600 dark:text-red-400">
+                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <span>{blockedMsg}</span>
+              </div>
+            )}
+            <div className="mt-2 flex items-center justify-end">
+              <button
+                type="button"
+                disabled={submitting || !rootDraft.trim()}
+                onClick={() => void submitComment(null, rootDraft)}
+                className="rounded-full bg-zinc-950 px-5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 dark:bg-blue-600"
+              >
+                {submitting ? 'Screening…' : 'Comment'}
+              </button>
             </div>
-          )}
-          <div className="mt-2 flex items-center justify-end">
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Sign up or sign in to join the reply thread.
+            </p>
             <button
               type="button"
-              disabled={submitting || !rootDraft.trim()}
-              onClick={() => void submitComment(null, rootDraft)}
-              className="rounded-full bg-zinc-950 px-5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 dark:bg-blue-600"
+              onClick={onRequireAuth}
+              className="shrink-0 whitespace-nowrap rounded-full bg-zinc-950 px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 dark:bg-blue-600"
             >
-              {submitting ? 'Screening…' : 'Comment'}
+              Sign up to reply
             </button>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Reddit comment sort bar */}

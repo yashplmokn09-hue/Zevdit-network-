@@ -18,7 +18,6 @@ export const SEED_USERS: UserProfile[] = [
     joinedLabel: 'Joined March 2024',
     followersCount: 18420,
     followingCount: 342,
-    karma: 14280,
   },
   {
     uid: 'marcus_reed',
@@ -33,7 +32,6 @@ export const SEED_USERS: UserProfile[] = [
     joinedLabel: 'Joined January 2024',
     followersCount: 24110,
     followingCount: 215,
-    karma: 21940,
   },
   {
     uid: 'elena_rostova',
@@ -48,7 +46,6 @@ export const SEED_USERS: UserProfile[] = [
     joinedLabel: 'Joined June 2024',
     followersCount: 31800,
     followingCount: 189,
-    karma: 28750,
   },
 ];
 

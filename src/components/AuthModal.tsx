@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { signInWithApple, signInWithGoogle } from '../lib/firebase';
@@ -6,14 +6,28 @@ import { signInWithApple, signInWithGoogle } from '../lib/firebase';
 interface AuthModalProps {
   open: boolean;
   mode: 'signin' | 'signup';
+  promptReason?: string | null;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ open, mode, onClose, onSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  open,
+  mode,
+  promptReason,
+  onClose,
+  onSuccess,
+}) => {
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'apple' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeMode, setActiveMode] = useState<'signin' | 'signup'>(mode);
+
+  useEffect(() => {
+    if (open) {
+      setActiveMode(mode);
+      setErrorMessage(null);
+    }
+  }, [open, mode]);
 
   if (!open) return null;
 
@@ -91,7 +105,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, mode, onClose, onSuc
             {activeMode === 'signin' ? 'Sign in to Zevdit Network' : 'Join Zevdit Network'}
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Post text, photos, videos, polls, and quizzes together. Vote, reply in threads, and receive real-time alerts.
+            {promptReason ||
+              'Post text, photos, videos, polls, and quizzes together. Vote, reply in threads, and receive real-time alerts.'}
           </p>
         </div>
 

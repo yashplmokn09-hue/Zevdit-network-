@@ -62,7 +62,6 @@ const GUEST_USER: UserProfile = {
   joinedLabel: 'Joined today',
   followersCount: 12,
   followingCount: 3,
-  karma: 42,
 };
 
 function ZevditApp() {
@@ -75,6 +74,14 @@ function ZevditApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [composeOpen, setComposeOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
+  const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
+
+  const openAuthModal = (mode: 'signin' | 'signup' = 'signin', reason: string | null = null) => {
+    setAuthModalMode(mode);
+    setAuthPromptReason(reason);
+    setAuthModalOpen(true);
+  };
 
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
@@ -143,7 +150,6 @@ function ZevditApp() {
             joinedLabel: String(data.joinedLabel || 'Joined 2026'),
             followersCount: Number(data.followersCount || 0),
             followingCount: Number(data.followingCount || 0),
-            karma: Number(data.karma || 0),
           });
         } else {
           const fresh: UserProfile = {
@@ -159,7 +165,6 @@ function ZevditApp() {
             joinedLabel: `Joined ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`,
             followersCount: 0,
             followingCount: 0,
-            karma: 1,
           };
           setMyProfile(fresh);
           if (user.emailVerified) {
@@ -176,7 +181,6 @@ function ZevditApp() {
               joinedLabel: fresh.joinedLabel,
               followersCount: 0,
               followingCount: 0,
-              karma: 1,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
@@ -368,9 +372,12 @@ function ZevditApp() {
   };
 
   const handlePublishPost = async (newPost: Post) => {
+    if (!firebaseUser) {
+      openAuthModal('signup', 'Create an account or sign in to publish posts on Zevdit Network.');
+      return;
+    }
     setPosts((prev) => [newPost, ...prev]);
     setPostVotes((prev) => ({ ...prev, [newPost.id]: 'up' }));
-    setMyProfile((prev) => ({ ...prev, karma: prev.karma + 1 }));
     setFeedSort('new');
     setSelectedPostId(null);
     setActiveView('home');
@@ -441,13 +448,6 @@ function ZevditApp() {
         return { ...post, upvotes, downvotes };
       }),
     );
-
-    if (nextVote === 'up') {
-      const target = posts.find((p) => p.id === postId);
-      if (target) {
-        setMyProfile((prev) => ({ ...prev, karma: prev.karma + 1 }));
-      }
-    }
   };
 
   const handleVoteComment = (commentId: string, dir: 'up' | 'down') => {
@@ -470,6 +470,10 @@ function ZevditApp() {
   };
 
   const handleAddComment = async (postId: string, parentId: string | null, content: string) => {
+    if (!firebaseUser) {
+      openAuthModal('signup', 'Create an account or sign in to reply in threads.');
+      return;
+    }
     const newComment: CommentItem = {
       id: `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       postId,
@@ -691,7 +695,7 @@ function ZevditApp() {
           {!firebaseUser && (
             <button
               type="button"
-              onClick={() => setAuthModalOpen(true)}
+              onClick={() => openAuthModal('signin', null)}
               className="rounded-full bg-zinc-950 px-3 py-1 text-xs font-semibold text-white dark:bg-white dark:text-zinc-950"
             >
               Sign in
@@ -781,9 +785,15 @@ function ZevditApp() {
           isAuthenticated={Boolean(firebaseUser)}
           darkMode={darkMode}
           onNavigate={handleNavigate}
-          onOpenCompose={() => setComposeOpen(true)}
+          onOpenCompose={() => {
+            if (!firebaseUser) {
+              openAuthModal('signup', 'Create an account or sign in to post on Zevdit Network.');
+              return;
+            }
+            setComposeOpen(true);
+          }}
           onToggleTheme={() => setDarkMode((prev) => !prev)}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenAuth={() => openAuthModal('signin', null)}
           onSignOut={() => {
             void signOutUser().then(() => showToast('Signed out.'));
           }}
@@ -832,11 +842,15 @@ function ZevditApp() {
                 postId={selectedPost.id}
                 comments={comments.filter((c) => c.postId === selectedPost.id)}
                 currentUser={myProfile}
+                isAuthenticated={Boolean(firebaseUser)}
                 commentVotes={commentVotes}
                 onVoteComment={handleVoteComment}
                 onAddComment={handleAddComment}
                 onOpenProfile={handleOpenProfile}
                 onBlocked={(reason) => handleBlockedContent(reason)}
+                onRequireAuth={() =>
+                  openAuthModal('signup', 'Create an account or sign in to reply in threads.')
+                }
               />
             </div>
           ) : activeView === 'profile' ? (
@@ -999,8 +1013,12 @@ function ZevditApp() {
                 open
                 inline
                 currentUser={myProfile}
+                isAuthenticated={Boolean(firebaseUser)}
                 onPublish={handlePublishPost}
                 onBlocked={(reason) => handleBlockedContent(reason)}
+                onRequireAuth={() =>
+                  openAuthModal('signup', 'Create an account or sign in to post on Zevdit Network.')
+                }
               />
               {rankedPosts.length === 0 ? (
                 <div className="px-6 py-16 text-center">
@@ -1051,7 +1069,7 @@ function ZevditApp() {
           onSelectTopic={handleSelectTopic}
           onToggleFollow={handleToggleFollow}
           onOpenProfile={handleOpenProfile}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenAuth={() => openAuthModal('signin', null)}
           isAuthenticated={Boolean(firebaseUser)}
         />
       </div>
@@ -1060,17 +1078,29 @@ function ZevditApp() {
       <ComposeModal
         open={composeOpen}
         currentUser={myProfile}
+        isAuthenticated={Boolean(firebaseUser)}
         onClose={() => setComposeOpen(false)}
         onPublish={handlePublishPost}
         onBlocked={(reason) => handleBlockedContent(reason)}
+        onRequireAuth={() => {
+          setComposeOpen(false);
+          openAuthModal('signup', 'Create an account or sign in to post on Zevdit Network.');
+        }}
       />
 
       {/* Sign in / Sign up modal */}
       <AuthModal
         open={authModalOpen}
-        mode="signin"
-        onClose={() => setAuthModalOpen(false)}
-        onSuccess={() => showToast('Signed in to Zevdit Network.')}
+        mode={authModalMode}
+        promptReason={authPromptReason}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setAuthPromptReason(null);
+        }}
+        onSuccess={() => {
+          setAuthPromptReason(null);
+          showToast('Signed in to Zevdit Network.');
+        }}
       />
 
       {/* Toast notification */}

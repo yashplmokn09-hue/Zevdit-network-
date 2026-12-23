@@ -5,7 +5,6 @@ import {
   MapPin,
   Link as LinkIcon,
   Calendar,
-  Award,
   X,
 } from 'lucide-react';
 import type { CommentItem, Post, ProfileTab, UserProfile } from '../types';
@@ -228,7 +227,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </div>
 
-          {/* Follower, Following & Karma counts */}
+          {/* Follower & Following counts (X-style) */}
           <div className="mt-3 flex flex-wrap items-center gap-5 text-sm">
             <span>
               <strong className="font-mono font-bold text-zinc-950 tabular-nums dark:text-white">
@@ -241,13 +240,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {formatCompactNumber(profile.followersCount)}
               </strong>{' '}
               <span className="text-zinc-500 dark:text-zinc-400">Followers</span>
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Award className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-              <strong className="font-mono font-bold text-zinc-950 tabular-nums dark:text-white">
-                {formatCompactNumber(profile.karma)}
-              </strong>{' '}
-              <span className="text-zinc-500 dark:text-zinc-400">Karma</span>
             </span>
           </div>
         </div>

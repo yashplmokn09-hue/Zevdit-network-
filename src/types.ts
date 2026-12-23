@@ -17,7 +17,6 @@ export interface UserProfile {
   joinedLabel: string;
   followersCount: number;
   followingCount: number;
-  karma: number;
 }
 
 export interface MediaItem {

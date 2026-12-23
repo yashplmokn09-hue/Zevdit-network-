@@ -25,8 +25,10 @@ import {
 interface ComposeModalProps {
   open: boolean;
   inline?: boolean;
+  isAuthenticated: boolean;
   currentUser: UserProfile;
   onClose?: () => void;
+  onRequireAuth: () => void;
   onPublish: (post: Post, moderation: ModerationResult) => Promise<void> | void;
   onBlocked: (reason: string, category: string) => void;
 }
@@ -36,8 +38,10 @@ const COMMUNITIES = ['general', 'design', 'engineering', 'photography', 'science
 export const ComposeModal: React.FC<ComposeModalProps> = ({
   open,
   inline = false,
+  isAuthenticated,
   currentUser,
   onClose,
+  onRequireAuth,
   onPublish,
   onBlocked,
 }) => {
@@ -141,6 +145,10 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
     setErrorMsg(null);
     setBlockedMsg(null);
 
@@ -582,6 +590,32 @@ export const ComposeModal: React.FC<ComposeModalProps> = ({
   );
 
   if (inline) {
+    if (!isAuthenticated) {
+      return (
+        <div className="border-b border-zinc-200 px-4 py-4 dark:border-zinc-800">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar src={currentUser.avatarUrl} name={currentUser.displayName} size="md" />
+              <div className="min-w-0">
+                <p className="text-[15px] font-medium text-zinc-900 dark:text-zinc-100">
+                  Join Zevdit Network to post
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Sign up with Google or Apple to share text, photos, videos, polls, and quizzes.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="shrink-0 whitespace-nowrap rounded-full bg-zinc-950 px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 dark:bg-blue-600"
+            >
+              Sign up to post
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="border-b border-zinc-200 px-4 py-4 dark:border-zinc-800">{formBody}</div>
     );
